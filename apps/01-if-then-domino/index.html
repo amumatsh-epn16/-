@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f7f5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Domino" />
+  <title>Domino — If-Then ルーティン</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand">
+        <img src="./icon.svg" alt="" class="brand-icon" />
+        <span class="brand-name">Domino</span>
+      </div>
+      <div class="top-actions">
+        <button id="sound-toggle" class="icon-btn" type="button" title="効果音" aria-label="効果音の切替">
+          <svg id="sound-svg-on" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="sound-svg-off" class="ico hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <div class="streak-pill" title="連続達成日数">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <strong id="header-streak">0</strong>
+          <span>日連続</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== TAB 1: GATE / DOMINO ==================== -->
+      <section id="tab-gate" class="tab-panel active" aria-label="実行">
+        <div class="chain-switcher-row">
+          <label for="chain-select" class="sr-only">ルーティンを選択</label>
+          <select id="chain-select" class="chain-select"></select>
+          <button id="quick-reset-today" class="ghost-mini-btn" type="button">やり直す</button>
+        </div>
+
+        <!-- VIEW A: STANDBY -->
+        <div id="gate-standby" class="card gate-card">
+          <div class="if-eyebrow">
+            <span class="tag-if">IF</span>
+            <span id="gate-if-text">朝起きたら（スマホを触ったら）</span>
+          </div>
+
+          <h1 class="gate-heading">
+            <span id="gate-enemy-text">SNS・動画を見る</span>前に、まずこれ。
+          </h1>
+
+          <div class="domino-preview-list" id="gate-steps-preview"></div>
+
+          <button id="start-domino-btn" class="primary-cta" type="button">
+            <span id="start-domino-label">Step 1 を始める</span>
+            <svg class="ico-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+
+          <button id="open-slip-btn" class="slip-link-btn" type="button">
+            できなかった・忘れたときの記録
+          </button>
+        </div>
+
+        <!-- VIEW B: RUNNING -->
+        <div id="gate-running" class="card running-card hidden">
+          <div class="running-header">
+            <span id="running-step-badge" class="step-badge">STEP 1 / 2</span>
+            <span id="running-chain-progress" class="progress-text">実行中</span>
+          </div>
+
+          <div class="progress-bar-track">
+            <div id="running-progress-fill" class="progress-bar-fill"></div>
+          </div>
+
+          <div class="running-action-box">
+            <h2 id="running-step-title" class="running-title">韓国語単語帳を開く</h2>
+            <p id="running-step-hint" class="running-hint">1ページだけでも開けば完了</p>
+          </div>
+
+          <div class="timer-display-box">
+            <div id="timer-display" class="timer-digits">03:00</div>
+            <div class="timer-controls">
+              <button id="timer-pause-btn" class="secondary-btn" type="button">一時停止</button>
+              <button id="timer-plus-btn" class="secondary-btn" type="button">+1分</button>
+            </div>
+            <p class="timer-note">時間の途中でも、着手できたら完了して問題ありません。</p>
+          </div>
+
+          <div id="next-domino-teaser" class="next-teaser">
+            <span class="next-label">次</span>
+            <strong id="next-teaser-title">Step 2: そのまま筋トレする</strong>
+          </div>
+
+          <button id="complete-step-btn" class="success-cta" type="button">
+            <span id="complete-step-label">完了して次へ進む</span>
+          </button>
+
+          <button id="cancel-run-btn" class="text-btn" type="button">戻る</button>
+        </div>
+
+        <!-- VIEW C: TRANSITION -->
+        <div id="gate-transition" class="card transition-card hidden">
+          <div class="transition-check">
+            <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <p id="transition-done-msg" class="transition-done">Step 1 完了</p>
+          <h2 class="transition-heading">そのまま次へ</h2>
+          <div class="transition-next-box">
+            <span id="transition-next-badge" class="step-badge">STEP 2</span>
+            <p id="transition-next-title" class="transition-next-title">そのまま筋トレする</p>
+            <p id="transition-next-hint" class="transition-next-hint">まず1回だけ動けばOK</p>
+          </div>
+          <button id="go-next-step-btn" class="primary-cta" type="button">
+            <span id="go-next-step-label">今すぐ開始する</span>
+          </button>
+          <p class="auto-countdown-note">
+            <span id="auto-next-seconds">8</span> 秒後に自動で開始
+          </p>
+        </div>
+
+        <!-- VIEW D: CLEARED -->
+        <div id="gate-cleared" class="card cleared-card hidden">
+          <div class="cleared-check">
+            <svg class="ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h2 class="cleared-title">今日のルーティン完了</h2>
+          <p class="cleared-sub">すべてのステップを終えました。</p>
+
+          <div class="cleared-stats-grid">
+            <div class="stat-box">
+              <span class="stat-label">連続日数</span>
+              <strong id="cleared-streak" class="stat-value">1日</strong>
+            </div>
+            <div class="stat-box">
+              <span class="stat-label">通算回数</span>
+              <strong id="cleared-total" class="stat-value">1回</strong>
+            </div>
+          </div>
+
+          <div class="cleared-actions">
+            <button id="copy-share-btn" class="primary-cta" type="button">
+              <span>記録テキストをコピー</span>
+            </button>
+            <button id="run-again-btn" class="secondary-btn full-width" type="button">
+              もう一度実行する
+            </button>
+          </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="card history-card">
+          <div class="card-header-row">
+            <h3 class="card-title">直近7日間</h3>
+            <span id="total-wins-label" class="muted-meta">通算 0 回</span>
+          </div>
+          <div id="week-strip" class="week-strip"></div>
+
+          <div id="last-debug-box" class="debug-tip-box hidden">
+            <div class="debug-tip-header">
+              <span>前回の調整メモ</span>
+              <span id="last-debug-date" class="muted-meta"></span>
+            </div>
+            <p id="last-debug-cause" class="debug-cause"></p>
+            <p id="last-debug-fix" class="debug-fix"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: WALLPAPER ==================== -->
+      <section id="tab-wallpaper" class="tab-panel" aria-label="壁紙">
+        <div class="card">
+          <h2 class="section-title">ロック画面の作成</h2>
+          <p class="section-desc">
+            iPhoneの時計表示を避けて、起動時に視界へ入るシンプルな壁紙を生成します。
+          </p>
+
+          <div class="style-picker" role="radiogroup" aria-label="壁紙スタイル">
+            <button class="style-chip active" data-style="paper" type="button">ペーパー</button>
+            <button class="style-chip" data-style="ink" type="button">インク</button>
+            <button class="style-chip" data-style="sand" type="button">サンド</button>
+            <button class="style-chip" data-style="sage" type="button">セージ</button>
+          </div>
+
+          <div class="phone-preview-wrap">
+            <div class="iphone-frame">
+              <div class="iphone-notch"></div>
+              <div class="iphone-clock-overlay" aria-hidden="true">
+                <div class="mock-date">12月29日 火曜日</div>
+                <div class="mock-time">07:00</div>
+              </div>
+              <canvas id="wallpaper-canvas" width="1179" height="2556"></canvas>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="wp-headline" class="field-label">見出し（任意）</label>
+            <input id="wp-headline" type="text" class="text-input" placeholder="スマホを見る前に、まずこれ。" />
+          </div>
+
+          <button id="download-wallpaper-btn" class="primary-cta" type="button">
+            <span>画像を保存（PNG）</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: EDIT ==================== -->
+      <section id="tab-editor" class="tab-panel" aria-label="編集">
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="section-title">ルーティン編集</h2>
+            <button id="new-chain-btn" class="secondary-btn small-btn" type="button">新規追加</button>
+          </div>
+
+          <div class="field-group">
+            <label for="edit-name" class="field-label">ルーティン名</label>
+            <input id="edit-name" type="text" class="text-input" placeholder="例：朝のルーティン" />
+          </div>
+
+          <div class="field-group">
+            <label for="edit-if" class="field-label">きっかけ（IF）</label>
+            <input id="edit-if" type="text" class="text-input" placeholder="例：朝起きたら" />
+          </div>
+
+          <div class="field-group">
+            <label for="edit-enemy" class="field-label">ついやってしまう行動</label>
+            <input id="edit-enemy" type="text" class="text-input" placeholder="例：SNS・動画を見る" />
+          </div>
+
+          <div class="steps-editor-header">
+            <span class="field-label">実行するステップ（THEN）</span>
+            <button id="add-step-btn" class="secondary-btn small-btn" type="button">ステップ追加</button>
+          </div>
+
+          <div id="edit-steps-list" class="edit-steps-list"></div>
+
+          <div class="editor-footer-actions">
+            <button id="save-chain-btn" class="primary-cta" type="button">
+              <span>保存する</span>
+            </button>
+            <button id="delete-chain-btn" class="danger-ghost-btn" type="button">このルーティンを削除</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 class="card-title">テンプレートから追加</h3>
+          <div class="template-grid">
+            <button class="template-btn" data-template="morning-study" type="button">
+              <strong>朝：単語帳 → 筋トレ</strong>
+              <span>起床直後のスマホ操作をきっかけにする</span>
+            </button>
+            <button class="template-btn" data-template="return-home" type="button">
+              <strong>帰宅：着替え → 5分片付け</strong>
+              <span>座る前に一気に終わらせる</span>
+            </button>
+            <button class="template-btn" data-template="night-stretch" type="button">
+              <strong>夜：歯磨き → ストレッチ</strong>
+              <span>就寝前のダラダラを防ぐ</span>
+            </button>
+            <button class="template-btn" data-template="work-start" type="button">
+              <strong>PC起動 → 最初の1タスク</strong>
+              <span>巡回前に5分だけ手を動かす</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: GUIDE ==================== -->
+      <section id="tab-guide" class="tab-panel" aria-label="iPhone連携">
+        <div class="card">
+          <h2 class="section-title">iPhone 自動起動の設定</h2>
+          <p class="section-desc">
+            標準の「ショートカット」アプリを使うと、アラーム停止時やSNS起動時にこの画面を自動で開けます。
+          </p>
+
+          <div class="url-copy-box">
+            <span class="field-label">起動用URL</span>
+            <div class="url-row">
+              <input id="gate-url-input" type="text" class="text-input mono-input" readonly />
+              <button id="copy-url-btn" class="secondary-btn" type="button">コピー</button>
+            </div>
+            <p class="helper-note" id="local-url-warning"></p>
+          </div>
+
+          <div class="guide-block">
+            <div class="guide-badge">推奨</div>
+            <h3>起床アラームの停止で自動起動</h3>
+            <ol class="guide-steps">
+              <li>「ショートカット」→「オートメーション」→「+」を開く</li>
+              <li>「アラーム」→「停止されたとき（起床）」を選択</li>
+              <li>「すぐに実行」を選び、「URLを開く」に上のURLを設定</li>
+            </ol>
+          </div>
+
+          <div class="guide-block">
+            <h3>SNSアプリを開いたときに自動起動</h3>
+            <ol class="guide-steps">
+              <li>「オートメーション」→「+」→「アプリ」を選択</li>
+              <li>対象のアプリ（X、YouTube、Instagram等）を選択</li>
+              <li>「開かれたとき」「すぐに実行」を選び、「URLを開く」を設定</li>
+            </ol>
+            <p class="tip-callout">
+              当日分をすでに完了している場合は完了画面が表示されるため、日中の利用を妨げません。
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BOTTOM NAV (MONOCHROME LINE SVG ICONS) -->
+    <nav class="bottom-nav" aria-label="ナビゲーション">
+      <button class="nav-item active" data-tab="tab-gate" type="button">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span class="nav-label">実行</span>
+      </button>
+      <button class="nav-item" data-tab="tab-wallpaper" type="button">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        <span class="nav-label">壁紙</span>
+      </button>
+      <button class="nav-item" data-tab="tab-editor" type="button">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/></svg>
+        <span class="nav-label">編集</span>
+      </button>
+      <button class="nav-item" data-tab="tab-guide" type="button">
+        <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="nav-label">連携</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: SLIP DEBUGGER -->
+  <div id="slip-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="slip-modal-title">
+    <div class="modal-card">
+      <div class="card-header-row">
+        <h3 id="slip-modal-title" class="section-title">うまくいかなかった原因</h3>
+        <button id="close-slip-modal" class="icon-btn" type="button" aria-label="閉じる">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <p class="section-desc">
+        原因を選ぶと、次回に向けた仕組みの調整案を表示します。
+      </p>
+
+      <div class="debug-options" id="debug-options">
+        <button class="debug-choice" data-cause="autopilot" type="button">
+          <strong>無意識にスマホを見始めてしまった</strong>
+          <span>起動時のトリガーが弱かった</span>
+        </button>
+        <button class="debug-choice" data-cause="friction" type="button">
+          <strong>単語帳や道具が手元になかった</strong>
+          <span>取りかかるまでの物理的な手間があった</span>
+        </button>
+        <button class="debug-choice" data-cause="toobig" type="button">
+          <strong>眠くて最初の行動が重く感じた</strong>
+          <span>最初のハードルが高すぎた</span>
+        </button>
+        <button class="debug-choice" data-cause="brokenchain" type="button">
+          <strong>Step 1 のあとに Step 2 を忘れた</strong>
+          <span>次の行動への切り替えが途切れた</span>
+        </button>
+      </div>
+
+      <div id="debug-prescription" class="prescription-box hidden">
+        <h4>次回に向けた調整</h4>
+        <p id="prescription-text"></p>
+        <button id="save-debug-btn" class="primary-cta" type="button">
+          <span>メモを保存する</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>

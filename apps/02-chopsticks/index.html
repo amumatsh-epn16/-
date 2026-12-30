@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f7f5" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="YubiMatch" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>YubiMatch — 割り箸ゲーム</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- TOP BAR -->
+    <header class="top-bar">
+      <div class="brand">
+        <img src="./icon.svg" alt="" class="brand-icon" />
+        <div class="brand-text">
+          <span class="brand-name">YubiMatch</span>
+          <span class="brand-sub">割り箸ゲーム</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button id="sound-toggle" class="icon-btn" type="button" title="効果音" aria-label="効果音の切替">
+          <svg id="sound-svg-on" class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="sound-svg-off" class="ico hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button id="rules-btn" class="icon-btn" type="button" title="ルール説明" aria-label="ルール説明">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        </button>
+        <button id="settings-btn" class="icon-btn" type="button" title="設定" aria-label="ルールと設定">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- QUICK MODE BAR -->
+    <section class="mode-bar" aria-label="対戦モード切替">
+      <div class="segmented" role="tablist" aria-label="モード">
+        <button id="mode-cpu-btn" class="seg-btn active" type="button" role="tab" aria-selected="true">CPU対戦</button>
+        <button id="mode-pvp-btn" class="seg-btn" type="button" role="tab" aria-selected="false">2人対戦</button>
+      </div>
+
+      <div id="cpu-diff-wrap" class="diff-pills" aria-label="CPUの強さ">
+        <button class="diff-btn" data-diff="easy" type="button">よわい</button>
+        <button class="diff-btn active" data-diff="normal" type="button">ふつう</button>
+        <button class="diff-btn" data-diff="hard" type="button">最強</button>
+      </div>
+
+      <div id="pvp-face-wrap" class="face-toggle-wrap hidden">
+        <button id="face-toggle-btn" class="chip-btn" type="button" aria-pressed="false">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span>対面表示</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ACTIVE RULE PILLS -->
+    <div class="rule-strip" id="rule-strip">
+      <button id="rule-pill-overflow" class="rule-pill" type="button" title="タップでルールを変更">5以上でアウト</button>
+      <button id="rule-pill-split" class="rule-pill" type="button" title="タップでルールを変更">わける: あり</button>
+      <button id="rule-pill-merge" class="rule-pill" type="button" title="タップでルールを変更">合体: あり</button>
+      <button id="skin-pill-btn" class="rule-pill rule-pill-skin" type="button" title="タップで手の見た目を切り替え">手: ナチュラル</button>
+      <span id="score-pill" class="score-pill" title="現在の戦績">0勝 0敗</span>
+    </div>
+
+    <!-- MAIN ARENA -->
+    <main class="arena" id="arena">
+      <!-- TOP PLAYER (CPU / P2) -->
+      <section class="player-zone player-top" id="zone-top" aria-label="相手のエリア">
+        <div class="player-header">
+          <div class="player-badge">
+            <span class="turn-dot" id="dot-top"></span>
+            <strong id="name-top">CPU (ふつう)</strong>
+          </div>
+          <span class="turn-pill" id="pill-top">待機中</span>
+        </div>
+
+        <div class="hands-row">
+          <button
+            id="hand-top-0"
+            class="hand-card hand-top-card"
+            data-player="1"
+            data-hand="0"
+            type="button"
+            aria-label="相手の右手"
+          >
+            <span class="hand-meta">
+              <span class="hand-side">右</span>
+              <span class="hand-count" id="count-1-0">1</span>
+            </span>
+            <div class="hand-visual" id="visual-1-0"></div>
+            <div class="finger-dots" id="dots-1-0" aria-hidden="true"></div>
+            <span class="out-badge">OUT</span>
+          </button>
+
+          <button
+            id="hand-top-1"
+            class="hand-card hand-top-card"
+            data-player="1"
+            data-hand="1"
+            type="button"
+            aria-label="相手の左手"
+          >
+            <span class="hand-meta">
+              <span class="hand-side">左</span>
+              <span class="hand-count" id="count-1-1">1</span>
+            </span>
+            <div class="hand-visual" id="visual-1-1"></div>
+            <div class="finger-dots" id="dots-1-1" aria-hidden="true"></div>
+            <span class="out-badge">OUT</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- CENTER STATUS / LOG BANNER -->
+      <section class="center-strip" aria-live="polite">
+        <div class="status-banner" id="status-banner">
+          <span class="status-turn-tag" id="status-turn-tag">TURN 1</span>
+          <p class="status-text" id="status-text">自分の手を選んで、相手の手をタップしよう</p>
+        </div>
+      </section>
+
+      <!-- BOTTOM PLAYER (YOU / P1) -->
+      <section class="player-zone player-bottom" id="zone-bottom" aria-label="自分のエリア">
+        <div class="hands-row">
+          <button
+            id="hand-bottom-0"
+            class="hand-card hand-bottom-card"
+            data-player="0"
+            data-hand="0"
+            type="button"
+            aria-label="自分の左手"
+          >
+            <div class="finger-dots" id="dots-0-0" aria-hidden="true"></div>
+            <div class="hand-visual" id="visual-0-0"></div>
+            <span class="hand-meta">
+              <span class="hand-side">左</span>
+              <span class="hand-count" id="count-0-0">1</span>
+            </span>
+            <span class="out-badge">OUT</span>
+          </button>
+
+          <button
+            id="hand-bottom-1"
+            class="hand-card hand-bottom-card"
+            data-player="0"
+            data-hand="1"
+            type="button"
+            aria-label="自分の右手"
+          >
+            <div class="finger-dots" id="dots-0-1" aria-hidden="true"></div>
+            <div class="hand-visual" id="visual-0-1"></div>
+            <span class="hand-meta">
+              <span class="hand-side">右</span>
+              <span class="hand-count" id="count-0-1">1</span>
+            </span>
+            <span class="out-badge">OUT</span>
+          </button>
+        </div>
+
+        <div class="player-header">
+          <div class="player-badge">
+            <span class="turn-dot" id="dot-bottom"></span>
+            <strong id="name-bottom">あなた</strong>
+          </div>
+          <span class="turn-pill" id="pill-bottom">あなたの番</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- SPLIT / MERGE PICKER OVERLAY (floating sheet, never causes scroll) -->
+    <div id="split-backdrop" class="sheet-backdrop hidden" aria-hidden="true"></div>
+    <section id="split-panel" class="split-panel hidden" aria-label="指をわける・合体する">
+      <div class="split-header">
+        <div>
+          <strong class="split-title" id="split-title">わける・合体</strong>
+          <p class="split-desc" id="split-desc">合計の本数を左右に振り分けたり、片手にまとめます</p>
+        </div>
+        <button id="split-close-btn" class="ghost-btn-sm" type="button">閉じる</button>
+      </div>
+      <div id="split-options" class="split-options"></div>
+    </section>
+
+    <!-- ACTION BAR -->
+    <footer class="action-bar">
+      <button id="split-btn" class="action-btn action-split" type="button">
+        <svg class="ico-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        <span id="split-btn-label">わける・合体</span>
+      </button>
+
+      <button id="undo-btn" class="action-btn" type="button" disabled>
+        <svg class="ico-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+        <span>待った</span>
+      </button>
+
+      <button id="restart-btn" class="action-btn action-primary" type="button">
+        <svg class="ico-btn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <span>最初から</span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card result-card">
+      <div class="result-emblem" id="result-emblem">WIN</div>
+      <h2 id="result-title" class="modal-title">あなたの勝利！</h2>
+      <p id="result-subtitle" class="result-subtitle">12ターンで相手の両手をアウトにしました。</p>
+      <div class="result-stats" id="result-stats"></div>
+      <div class="modal-actions">
+        <button id="result-rematch-btn" class="primary-cta" type="button">もう一戦する</button>
+        <button id="result-close-btn" class="secondary-cta" type="button">盤面を見る</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RULES MODAL -->
+  <div id="rules-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rules-title" class="modal-title">あそびかた</h2>
+        <button id="rules-close-btn" class="icon-btn" type="button" aria-label="閉じる">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="rules-body">
+        <div class="rule-item">
+          <span class="rule-num">1</span>
+          <div>
+            <strong>1本ずつからスタート</strong>
+            <p>お互い両手の人差し指を1本ずつ立てた状態で始まります。</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">2</span>
+          <div>
+            <strong>指で攻撃して数を増やす</strong>
+            <p>自分の手を選び、相手の手をタップすると、自分の指の本数が相手の手に足されます。</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">3</span>
+          <div>
+            <strong>5本立ったら片手アウト</strong>
+            <p>指が5本になるとその手は使えなくなります（OUT）。両手がOUTになったら負けです。</p>
+          </div>
+        </div>
+        <div class="rule-item">
+          <span class="rule-num">4</span>
+          <div>
+            <strong>わける（分裂）・合体で逆転</strong>
+            <p>自分の番に攻撃する代わりに、両手の合計本数を左右に振り分けたり（片手がOUTでも2本以上あれば復活）、合計4本以下なら片手に「合体」できます。</p>
+          </div>
+        </div>
+      </div>
+
+      <button id="rules-ok-btn" class="primary-cta" type="button">わかった</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title" class="modal-title">ルール設定</h2>
+        <button id="settings-close-btn" class="icon-btn" type="button" aria-label="閉じる">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="settings-list">
+        <div class="setting-group">
+          <label class="setting-label">手の見た目（スキン）</label>
+          <div class="skin-grid" id="skin-picker">
+            <button type="button" class="skin-card" data-skin="natural">
+              <span class="skin-preview" data-preview="natural"></span>
+              <strong>ナチュラル</strong>
+            </button>
+            <button type="button" class="skin-card" data-skin="pop">
+              <span class="skin-preview" data-preview="pop"></span>
+              <strong>ポップ</strong>
+            </button>
+            <button type="button" class="skin-card" data-skin="cyber">
+              <span class="skin-preview" data-preview="cyber"></span>
+              <strong>サイバー</strong>
+            </button>
+            <button type="button" class="skin-card" data-skin="cat">
+              <span class="skin-preview" data-preview="cat"></span>
+              <strong>ねこ手</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label">5本を超えたときの判定</label>
+          <div class="radio-cards">
+            <label class="radio-card">
+              <input type="radio" name="overflow-mode" value="cutoff" checked />
+              <div>
+                <strong>5以上でアウト（標準）</strong>
+                <span>例：3 + 3 = 6 → OUT</span>
+              </div>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="overflow-mode" value="rollover" />
+              <div>
+                <strong>ぴったり5でアウト（余りあり）</strong>
+                <span>例：3 + 3 = 6 → 1本に戻る</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong class="setting-label-inline">わける（分裂・復活）</strong>
+            <p class="setting-hint">両手の合計本数を左右に振り分けられる</p>
+          </div>
+          <label class="switch">
+            <input id="setting-allow-split" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong class="setting-label-inline">合体（片手にまとめる）</strong>
+            <p class="setting-hint">両手の合計が4本以下のとき、片手に統合できる</p>
+          </div>
+          <label class="switch">
+            <input id="setting-allow-merge" type="checkbox" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong class="setting-label-inline">戦績リセット</strong>
+            <p class="setting-hint">保存された勝敗・連勝記録を初期化します</p>
+          </div>
+          <button id="reset-stats-btn" class="danger-ghost-btn" type="button">リセット</button>
+        </div>
+      </div>
+
+      <p class="setting-note">※ルールを変更すると新しい対局が開始されます。</p>
+      <button id="settings-apply-btn" class="primary-cta" type="button">このルールで対局する</button>
+    </div>
+  </div>
+
+  <!-- FLOATING LAYER FOR EFFECTS -->
+  <div id="fx-layer" class="fx-layer" aria-hidden="true"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
